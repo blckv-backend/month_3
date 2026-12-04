@@ -6,9 +6,8 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message, CallbackQuery
 
-from src.keyboards import start_reply_keyboard, inline_button, docs_buttons, play_again_button
+from src.keyboards import lang_buttons, inline_buttons, docs_buttons, play_again_buttons
 from src.questions import QUESTIONS
-
 router = Router()
 
 
@@ -21,7 +20,7 @@ async def cmd_start(message: Message, state: FSMContext):
     await state.clear()
     await message.answer(
         f"Привет, {message.from_user.full_name}!Выбери язык:",
-        reply_markup=start_reply_keyboard
+        reply_markup=lang_buttons
     )
     logging.info(f"команду /start вызвал пользователь {message.from_user.full_name}")
 
@@ -32,7 +31,7 @@ async def cmd_help(message: Message):
         "/start - приветствие\n"
         "/help - все команды\n"
         "/docs - ссылки на документацию",
-        reply_markup=inline_button
+        reply_markup=inline_buttons
     )
 
 
@@ -70,7 +69,7 @@ async def quiz_check_answer(message: Message, state: FSMContext):
         await state.clear()
         await message.answer(
             f"Конец! Твой результат: {score}/{len(QUESTIONS)}",
-            reply_markup=play_again_button
+            reply_markup=play_again_buttons
         )
     else:
         await state.update_data(index=index, score=score)

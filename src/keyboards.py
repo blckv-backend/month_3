@@ -1,6 +1,6 @@
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardButton, InlineKeyboardMarkup
 
-start_reply_keyboard = ReplyKeyboardMarkup(
+lang_buttons = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="Python"), KeyboardButton(text="Java"), KeyboardButton(text="JavaScript")]
     ],
@@ -19,6 +19,6 @@ docs_buttons = InlineKeyboardMarkup(inline_keyboard=[
     [InlineKeyboardButton(text="Документация Java", url="https://docs.oracle.com/en/java/")]
 ])
 
-play_again_button = InlineKeyboardMarkup(inline_keyboard=[
+play_again_buttons = InlineKeyboardMarkup(inline_keyboard=[
     [InlineKeyboardButton(text="Сыграть снова", callback_data="start_quiz")]
 ])
