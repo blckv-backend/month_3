@@ -6,7 +6,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message, CallbackQuery
 
-from src.keyboards import start_reply_keyboard, help_inline_keyboard, docs_inline_keyboard
+from src.keyboards import start_reply_keyboard, inline_button, docs_buttons, play_again_button
 from src.questions import QUESTIONS
 
 router = Router()
@@ -32,7 +32,7 @@ async def cmd_help(message: Message):
         "/start - приветствие\n"
         "/help - все команды\n"
         "/docs - ссылки на документацию",
-        reply_markup=help_inline_keyboard
+        reply_markup=inline_button
     )
 
 
@@ -40,7 +40,7 @@ async def cmd_help(message: Message):
 async def cmd_docs(message: Message):
     await message.answer(
         "Выбери язык, чтобы перейти документации:",
-        reply_markup=docs_inline_keyboard
+        reply_markup=docs_buttons
     )
 
 
@@ -52,6 +52,7 @@ async def quiz_start(callback: CallbackQuery, state: FSMContext):
     await callback.message.answer(f"Вопрос 1: {QUESTIONS[0]['q']}")
 
 
+# Ответ на вопрос. Стоит выше обработчиков языков, чтобы ответ "Python" засчитался как ответ
 @router.message(Quiz.waiting_answer, F.text)
 async def quiz_check_answer(message: Message, state: FSMContext):
     data = await state.get_data()
@@ -66,12 +67,14 @@ async def quiz_check_answer(message: Message, state: FSMContext):
 
     index += 1
     if index >= len(QUESTIONS):
-        await message.answer(f"Конец! Счёт: {score}/{len(QUESTIONS)}")
         await state.clear()
+        await message.answer(
+            f"Конец! Твой результат: {score}/{len(QUESTIONS)}",
+            reply_markup=play_again_button
+        )
     else:
         await state.update_data(index=index, score=score)
         await message.answer(f"Вопрос {index + 1}: {QUESTIONS[index]['q']}")
-
 
 @router.message(F.text == "Python")
 async def describe_python(message: Message):

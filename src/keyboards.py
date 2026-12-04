@@ -8,13 +8,17 @@ start_reply_keyboard = ReplyKeyboardMarkup(
     input_field_placeholder="Выбери язык" 
 )
 
-help_inline_keyboard = InlineKeyboardMarkup(inline_keyboard=[
+inline_buttons = InlineKeyboardMarkup(inline_keyboard=[
     [InlineKeyboardButton(text="Начать игру", callback_data="start_quiz")],
     [InlineKeyboardButton(text="Наш сайт", url="https://geeks.kg")]
 ])
 
-docs_inline_keyboard = InlineKeyboardMarkup(inline_keyboard=[
+docs_buttons = InlineKeyboardMarkup(inline_keyboard=[
     [InlineKeyboardButton(text="Документация Python", url="https://docs.python.org/3/")],
     [InlineKeyboardButton(text="Документация JS", url="https://developer.mozilla.org/ru/docs/Web/JavaScript")],
     [InlineKeyboardButton(text="Документация Java", url="https://docs.oracle.com/en/java/")]
+])
+
+play_again_button = InlineKeyboardMarkup(inline_keyboard=[
+    [InlineKeyboardButton(text="Сыграть снова", callback_data="start_quiz")]
 ])
