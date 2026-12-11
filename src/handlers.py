@@ -7,6 +7,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message, CallbackQuery
 
 from src.keyboards import lang_buttons, inline_buttons, docs_buttons, play_again_buttons
+from db.user import create_user, update_user, delete_user, get_user
 from src.questions import QUESTIONS
 router = Router()
 
@@ -17,12 +18,75 @@ class Quiz(StatesGroup):
 
 @router.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext):
+    user = create_user(
+        telegram_id=message.from_user.id,
+        username=message.from_user.full_name
+    )
     await state.clear()
     await message.answer(
-        f"Привет, {message.from_user.full_name}!Выбери язык:",
+        f"Привет, {message.from_user.full_name}!\nЯ твой бот.Вот такой вот ответ от БД {user}",
         reply_markup=lang_buttons
     )
     logging.info(f"команду /start вызвал пользователь {message.from_user.full_name}")
+
+@router.message(Command("update_user"))
+async def cmd_updtae_user(message: Message):
+    user = message.from_user
+
+    if user.username is None:
+        await message.answer("У тебя не установлено имя пользователся в Telegram.")
+        return
+
+    result = update_user(
+        telegram_id=user.id,
+        username=user.username
+    )
+
+    if result:
+        await message.answer("Имя пользователя успешно обновлёно")
+    else:
+        await message.answer("Пользователь не найден в БД.")
+
+@router.message(Command("get_user"))
+async def cmd_get_user(message: Message):
+    telegram_id = message.from_user.id
+
+    user = get_user(telegram_id)
+
+    if user is None:
+        await message.answer("Ты пока не зареган")
+    else:
+        await message.answer(
+            f"id в базе: {user['id']}\n"
+            f"Телеграм id: {user['telegram_id']}\n"
+            f"Имя пользователя: {user['username']}"
+        )
+
+@router.message(Command("create_user"))
+async def cmd_create(message: Message):
+    telegram_id = message.from_user.id
+    username = message.from_user.username
+
+    user = get_user(telegram_id)
+
+    if user is not None:
+        await message.answer("Ты уже зарегистрирован.")
+        return
+
+    create_user(telegram_id, username)
+
+    await message.answer("Регистрация прошла успешно.")
+
+@router.message(Command("delete_user"))
+async def cmd_delete(message: Message):
+    telegram_id = message.from_user.id
+
+    result = delete_user(telegram_id)
+
+    if result:
+        await message.answer("Ты удалён из базы данных!")
+    else:
+        await message.answer("Ты не зарегистрирован в БД.")
 
 
 @router.message(Command("help"))
@@ -30,10 +94,13 @@ async def cmd_help(message: Message):
     await message.answer(
         "/start - приветствие\n"
         "/help - все команды\n"
-        "/docs - ссылки на документацию",
+        "/docs - ссылки на документацию\n"
+        "/update_user - обновить пользователя\n"
+        "/delete_user - удалить пользователя\n"
+        "/create_user - создать пользователя\n"
+        "/get_user - получить id",
         reply_markup=inline_buttons
     )
-
 
 @router.message(Command("docs"))
 async def cmd_docs(message: Message):
