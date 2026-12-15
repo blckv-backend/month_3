@@ -6,7 +6,6 @@ from db.database import init_db
 from config import BOT_TOKEN
 from src.handlers import router
 
-from db.user import update_user, delete_user
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher(storage=MemoryStorage())

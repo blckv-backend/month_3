@@ -9,6 +9,9 @@ from aiogram.types import Message, CallbackQuery
 from src.keyboards import lang_buttons, inline_buttons, docs_buttons, play_again_buttons
 from db.user import create_user, update_user, delete_user, get_user
 from src.questions import QUESTIONS
+from db.results import get_score, safe_result
+from db.questions import get_all_questions
+
 router = Router()
 
 
@@ -101,6 +104,15 @@ async def cmd_help(message: Message):
         "/get_user - получить id",
         reply_markup=inline_buttons
     )
+@router.message(Command("score"))
+async def cmd_score(message: Message):
+    user = get_user(telegram_id=message.from_user.id)
+    if not user:
+        await message.answer("Сначала напиши команду /start")
+    data = get_score(user_id=user["id"])
+    await message.answer(f"Твой счет: {data["correct"]}/{data["total"]}")
+    
+
 
 @router.message(Command("docs"))
 async def cmd_docs(message: Message):
@@ -113,9 +125,14 @@ async def cmd_docs(message: Message):
 @router.callback_query(F.data == "start_quiz")
 async def quiz_start(callback: CallbackQuery, state: FSMContext):
     await callback.answer("Начинаем игру!!!", show_alert=True)
-    await state.update_data(index=0, score=0)
+    questions = get_all_questions()
+    if not questions:
+        await callback.message.answer('Вопросов нет в БД')
+        return
+    
+    await state.update_data(index=0, score=0, questions=questions)
     await state.set_state(Quiz.waiting_answer)
-    await callback.message.answer(f"Вопрос 1: {QUESTIONS[0]['q']}")
+    await callback.message.answer(f"Вопрос 1: {questions[0]["question_text"]}")
 
 
 # Ответ на вопрос. Стоит выше обработчиков языков, чтобы ответ "Python" засчитался как ответ
@@ -124,23 +141,32 @@ async def quiz_check_answer(message: Message, state: FSMContext):
     data = await state.get_data()
     index = data["index"]
     score = data["score"]
+    questions = data["questions"]
+    user = get_user(telegram_id=message.from_user.id)
+    q = questions[index]
 
-    if message.text.strip().lower() == QUESTIONS[index]["a"].lower():
+    is_correct = message.text.lower() == q["correct_answer"]
+    safe_result(
+        user_id=user['id'],
+        question_id=q['id'],
+        is_correct=is_correct
+    )
+    if is_correct:
         score += 1
         await message.answer("Правильно! +1")
     else:
-        await message.answer(f"Неверно. Правильный ответ: {QUESTIONS[index]['a']}")
+        await message.answer(f"Неверно. Правильный ответ: {q["correct_answer"]}")
 
     index += 1
-    if index >= len(QUESTIONS):
+    if index >= len(questions):
         await state.clear()
         await message.answer(
-            f"Конец! Твой результат: {score}/{len(QUESTIONS)}",
+            f"Конец! Твой результат: {score}/{len(questions)}",
             reply_markup=play_again_buttons
         )
     else:
         await state.update_data(index=index, score=score)
-        await message.answer(f"Вопрос {index + 1}: {QUESTIONS[index]['q']}")
+        await message.answer(f"Вопрос {index + 1}: {questions[index]['question_text']}")
 
 @router.message(F.text == "Python")
 async def describe_python(message: Message):

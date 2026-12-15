@@ -44,3 +44,21 @@ UPDATE_USER_USERNAME = 'UPDATE users SET username = ? WHERE telegram_id = ?'
 
 DELETE_USER = 'DELETE FROM users WHERE telegram_id = ?'
 
+#-- QUESTIONS --
+
+GET_ALL_QUESTIONS = "SELECT * FROM questions"
+
+GET_QUESTION_BY_ID = "SELECT * FROM questions WHERE id = ?"
+
+INSERT_QUESTIONS = "INSERT INTO questions (questions_text, correct_answerы) VALUES (?, ?)"
+
+
+#--RESULTS--
+INSERT_RESULT = "INSERT INTO results (user_id, question_id, is_correct) VALUES(?, ?, ?)"
+
+GET_SCORE_BY_USER_ID = """
+    SELECT COUNT(*) AS total,
+        SUM(is_correct) AS correct,
+        FROM results
+        WHERE user_id = ?
+"""
