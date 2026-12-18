@@ -62,3 +62,40 @@ GET_SCORE_BY_USER_ID = """
         FROM results
         WHERE user_id = ?
 """
+#--STAT--
+
+GET_HISTORY = """
+    SELECT q.question_text, r.is_correct
+    FROM results AS r
+    INNER JOIN users AS u
+        ON u.id = r.user_id
+    INNER JOIN questions AS q
+        ON q.id = r.question_id
+    WHERE u.telegram_id = ?
+    ORDER BY r.id DESC
+    LIMIT 5
+"""
+#ДЗ 7 и 8
+GET_HARDEST_QUESTION = """
+    SELECT q.question_text,
+        COUNT(r.id) AS total,
+        SUM(r.is_correct) AS correct
+    FROM results AS r
+    INNER JOIN questions AS q
+        ON q.id = r.question_id
+    GROUP BY q.id
+    ORDER BY correct ASC, total DESC
+    LIMIT 1
+"""
+
+GET_TOP_USERS = """
+    SELECT u.username,
+        COUNT(r.id) AS total,
+        SUM(r.is_correct) AS correct
+    FROM results AS r
+    INNER JOIN users AS u
+        ON u.id = r.user_id
+    GROUP BY u.id
+    ORDER BY correct DESC, total ASC
+    LIMIT 3
+"""

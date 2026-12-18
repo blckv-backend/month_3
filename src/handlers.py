@@ -11,6 +11,7 @@ from db.user import create_user, update_user, delete_user, get_user
 from src.questions import QUESTIONS
 from db.results import get_score, safe_result
 from db.questions import get_all_questions
+from db.stats import get_history, get_hardest_question, get_top_users
 
 router = Router()
 
@@ -101,7 +102,10 @@ async def cmd_help(message: Message):
         "/update_user - обновить пользователя\n"
         "/delete_user - удалить пользователя\n"
         "/create_user - создать пользователя\n"
-        "/get_user - получить id",
+        "/get_user - получить id\n"
+        "/score - мой счёт\n"
+        "/history - последние 5 ответов\n"
+        "/stats - статистика",
         reply_markup=inline_buttons
     )
 @router.message(Command("score"))
@@ -109,10 +113,39 @@ async def cmd_score(message: Message):
     user = get_user(telegram_id=message.from_user.id)
     if not user:
         await message.answer("Сначала напиши команду /start")
+        return
     data = get_score(user_id=user["id"])
-    await message.answer(f"Твой счет: {data["correct"]}/{data["total"]}")
-    
+    await message.answer(f"Твой счет: {data['correct']}/{data['total']}")
 
+
+@router.message(Command("history"))
+async def cmd_history(message: Message):
+    history = get_history(message.from_user.id)
+    if not history:
+        await message.answer("В БД ответов пока нет")
+        return
+    text = "Последние ответы:\n\n"
+    for i, row in enumerate(history, start=1):
+        mark = "Верно" if row["is_correct"] else "Неверно"
+        text += f"{i}. {mark} - {row['question_text']}\n"
+    await message.answer(text)
+
+
+@router.message(Command("stats"))
+async def cmd_stats(message: Message):
+    hardest = get_hardest_question()
+    top_users = get_top_users()
+    if not hardest or not top_users:
+        await message.answer("Статов пока нет, никто еще не проходил тест")
+        return
+    text = "Самый сложный вопрос:\n"
+    text += f"{hardest['question_text']}\n"
+    text += f"Правильных ответов: {hardest['correct']} из {hardest['total']}\n\n"
+    text += "Топ пользователей:\n"
+    medals = ["🥇", "🥈", "🥉"]
+    for medal, row in zip(medals, top_users):
+        text += f"{medal} {row['username']} - {row['correct']} из {row['total']}\n"
+    await message.answer(text)
 
 @router.message(Command("docs"))
 async def cmd_docs(message: Message):
